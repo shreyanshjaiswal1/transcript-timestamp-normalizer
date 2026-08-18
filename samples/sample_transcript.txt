@@ -1,0 +1,16 @@
+# File: sample_transcript.txt
+# Language: English
+# Start: 00:00:00.000
+# End: 00:01:05.400
+# Duration: 01:05.400
+# Speakers: 2 (Speaker A, Speaker B)
+
+[00:00:00.000 - 00:02.500] Speaker A: Hi, can you hear me?
+[00:02.500 - 00:05.000] Speaker B: [overlap] Yes, loud and clear. [/overlap]
+[00:05.000 - 00:09.250] Speaker A: Great. Let me pull up the file, one moment.
+[00:09.250 - 00:12.000]: [long gap]
+[00:12.000 - 00:18.400 ]Speaker B: So what did you want to go over today?
+[00:18.400 – 00:24.000] Speaker A: The schedule. Can we meet at 5:30 tomorrow?
+[00:24.000-00:29.900]Speaker B: Tomorrow works [FILLER] uh [/FILLER] fine for me.
+[00:29.900 - 00:33.150]: [background noise]
+[00:00:33.150 - 00:01:05,4] Speaker A: Perfect, I will send the invite. Thanks, talk soon.

@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Script output / backups
+*_mmss.txt
+*.bak
+
+# Local transcript data — never commit real transcripts
+transcripts/
+*.private.txt
+
+# macOS
+.DS_Store
