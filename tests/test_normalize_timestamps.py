@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -199,6 +200,39 @@ class TestCli(unittest.TestCase):
         a = self.write("a.txt", "[00:01.000 - 00:02.000] A: hi\n")
         b = self.write("b.txt", "[00:02.000 - 00:03.000] B: yo\n")
         self.assertEqual(self.run_cli([str(a), str(b), "-o", str(self.dir / "x.txt")]), 1)
+
+
+class TestSharedFixture(unittest.TestCase):
+    """Run docs/cases.json — the same fixture docs/tests.html runs in the browser.
+
+    This is what keeps normalize_timestamps.py and docs/normalize.js in step: a rule
+    changed on one side without the other fails here (or on the JS test page).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        fixture = Path(__file__).resolve().parent.parent / "docs" / "cases.json"
+        cls.data = json.loads(fixture.read_text(encoding="utf-8"))
+
+    def test_token_cases(self):
+        for case in self.data["token_cases"]:
+            bare = case.get("allow_bare_seconds", False)
+            with self.subTest(token=case["token"], bare=bare):
+                self.assertEqual(nt.convert(case["token"], bare), case["expected"])
+
+    def test_line_cases(self):
+        for case in self.data["line_cases"]:
+            opts = case.get("opts", {})
+            kwargs = {"do_all": opts.get("all", False), "tidy": opts.get("tidy", True)}
+            with self.subTest(line=case["line"], **kwargs):
+                new, _, suspicious = nt.normalize_line(case["line"], **kwargs)
+                self.assertEqual(new, case["expected"])
+                if "suspicious" in case:
+                    self.assertEqual(suspicious, case["suspicious"])
+
+    def test_fixture_is_not_empty(self):
+        self.assertGreaterEqual(len(self.data["token_cases"]), 10)
+        self.assertGreaterEqual(len(self.data["line_cases"]), 10)
 
 
 if __name__ == "__main__":

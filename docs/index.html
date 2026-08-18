@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcript Timestamp Normalizer — MM:SS.mmm</title>
+<meta name="description" content="Convert mixed transcript timestamps (HH:MM:SS.mmm, comma decimals, bare seconds) to a consistent MM:SS.mmm format. Runs entirely in your browser — nothing is uploaded.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --panel-2: #f0f2f5;
+    --text: #1a1d21;
+    --muted: #5c6470;
+    --border: #d9dee5;
+    --accent: #2f6feb;
+    --accent-text: #ffffff;
+    --ok: #1a7f4b;
+    --warn: #a15c00;
+    --del: #b3261e;
+    --add: #1a7f4b;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161a;
+      --panel: #1c1f24;
+      --panel-2: #23272e;
+      --text: #e7eaee;
+      --muted: #9aa4b1;
+      --border: #333941;
+      --accent: #5b8cf5;
+      --accent-text: #0d1015;
+      --ok: #4ec98a;
+      --warn: #e0a34a;
+      --del: #f08279;
+      --add: #4ec98a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2rem 1.25rem 4rem;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header { margin-bottom: 1.5rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 .35rem; letter-spacing: -.01em; }
+  .tagline { color: var(--muted); margin: 0 0 .75rem; }
+  .tagline code { font-family: var(--mono); font-size: .9em; background: var(--panel-2); padding: .1em .35em; border-radius: 4px; }
+  .links a { color: var(--accent); text-decoration: none; font-size: .9rem; margin-right: 1rem; }
+  .links a:hover { text-decoration: underline; }
+  .privacy { font-size: .85rem; color: var(--ok); margin-top: .6rem; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+  .drop {
+    border: 1.5px dashed var(--border);
+    border-radius: 10px;
+    padding: 1.1rem;
+    text-align: center;
+    color: var(--muted);
+    transition: border-color .15s, background .15s;
+    cursor: pointer;
+  }
+  .drop.over { border-color: var(--accent); background: var(--panel-2); color: var(--text); }
+  .drop strong { color: var(--text); }
+  .row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: .9rem; }
+  button {
+    font: inherit;
+    font-size: .92rem;
+    padding: .45rem .9rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+  button:disabled { opacity: .5; cursor: not-allowed; border-color: var(--border); }
+  label.opt { display: inline-flex; align-items: center; gap: .4rem; font-size: .9rem; color: var(--muted); cursor: pointer; }
+  label.opt code { font-family: var(--mono); font-size: .85em; }
+  .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 780px) { .panes { grid-template-columns: 1fr; } }
+  .pane h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 .5rem; }
+  textarea {
+    width: 100%;
+    min-height: 340px;
+    resize: vertical;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.5;
+    padding: .75rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    white-space: pre;
+    overflow-wrap: normal;
+    overflow-x: auto;
+    tab-size: 4;
+  }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 1.25rem; font-size: .9rem; margin-bottom: .75rem; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  .stat-warn { color: var(--warn); }
+  .warnings, .diff { font-family: var(--mono); font-size: 12px; }
+  .warnings li { color: var(--warn); margin-bottom: .2rem; word-break: break-all; }
+  details { margin-top: .5rem; }
+  summary { cursor: pointer; font-size: .9rem; color: var(--muted); }
+  summary:hover { color: var(--text); }
+  .diff { margin-top: .75rem; overflow-x: auto; }
+  .diff table { border-collapse: collapse; min-width: 100%; }
+  .diff td { padding: .12rem .5rem; vertical-align: top; white-space: pre; }
+  .diff td.ln { color: var(--muted); text-align: right; user-select: none; }
+  .diff tr.before td.txt { color: var(--del); }
+  .diff tr.after td.txt { color: var(--add); }
+  .diff tr.after { border-bottom: 1px solid var(--border); }
+  .rules { font-size: .9rem; color: var(--muted); }
+  .rules table { border-collapse: collapse; margin-top: .5rem; font-size: .85rem; }
+  .rules td, .rules th { border: 1px solid var(--border); padding: .3rem .6rem; text-align: left; }
+  .rules code { font-family: var(--mono); }
+  footer { margin-top: 2rem; font-size: .85rem; color: var(--muted); text-align: center; }
+  footer a { color: var(--accent); }
+  .toast {
+    position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%);
+    background: var(--text); color: var(--bg); padding: .5rem 1rem; border-radius: 999px;
+    font-size: .85rem; opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Transcript Timestamp Normalizer</h1>
+    <p class="tagline">Turn mixed transcript timestamps — <code>HH:MM:SS.mmm</code>, comma decimals, bare seconds, en-dash ranges — into one consistent <code>MM:SS.mmm</code> format.</p>
+    <div class="links">
+      <a href="https://github.com/shreyanshjaiswal1/transcript-timestamp-normalizer">GitHub repo</a>
+      <a href="https://github.com/shreyanshjaiswal1/transcript-timestamp-normalizer#usage">CLI version</a>
+      <a href="tests.html">Run the test suite</a>
+    </div>
+    <p class="privacy">🔒 Everything runs locally in your browser. Your transcript is never uploaded anywhere.</p>
+  </header>
+
+  <div class="card">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose or drop a transcript file">
+      <strong>Drop a .txt transcript here</strong> — or click to choose a file, or just paste below.
+      <input type="file" id="file" accept=".txt,.vtt,.srt,text/plain" hidden>
+    </div>
+    <div class="row">
+      <label class="opt"><input type="checkbox" id="optAll"> Rewrite <em>every</em> timestamp in a line <code>--all</code></label>
+      <label class="opt"><input type="checkbox" id="optTidy" checked> Tidy spacing around the block</label>
+      <button id="sample">Load sample</button>
+      <button id="clear">Clear</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stats" id="stats">
+      <span>Paste or drop a transcript to begin.</span>
+    </div>
+    <div class="panes">
+      <div class="pane">
+        <h2>Input</h2>
+        <textarea id="input" spellcheck="false" placeholder="[00:00:00.000 - 00:01.000] Speaker A: Hello?&#10;[00:01.000 - 00:02.000] Speaker B: Hello?"></textarea>
+      </div>
+      <div class="pane">
+        <h2>Output — MM:SS.mmm</h2>
+        <textarea id="output" spellcheck="false" readonly placeholder="Normalized output appears here."></textarea>
+      </div>
+    </div>
+    <div class="row">
+      <button class="primary" id="copy" disabled>Copy output</button>
+      <button id="download" disabled>Download .txt</button>
+    </div>
+    <div id="warnBox"></div>
+    <details id="diffBox" hidden>
+      <summary>Show changed lines</summary>
+      <div class="diff" id="diff"></div>
+    </details>
+  </div>
+
+  <div class="card rules">
+    <strong>How timestamps are read</strong>
+    <table>
+      <tr><th>Input</th><th>Read as</th><th>Output</th></tr>
+      <tr><td><code>01:23:45.678</code></td><td>3 parts → H:MM:SS.mmm</td><td><code>83:45.678</code></td></tr>
+      <tr><td><code>05:27.700</code></td><td>2 parts → MM:SS.mmm</td><td><code>05:27.700</code></td></tr>
+      <tr><td><code>7.5</code> inside <code>[…]</code></td><td>bare seconds</td><td><code>00:07.500</code></td></tr>
+      <tr><td><code>1:24:00,5</code></td><td>comma decimal</td><td><code>84:00.500</code></td></tr>
+    </table>
+    <p>Minutes are never wrapped at 60, so stamps stay sortable across hours. Only the leading <code>[…]</code> block and
+    <code>#&nbsp;Start/End/Duration/Offset</code> headers are rewritten by default — inline tags like <code>[overlap]</code> or
+    <code>[FILLER]</code>, entity markup such as <code>&lt;PERSON&gt;</code>, and times spoken in the text are left alone.
+    Values that cannot be a real clock time (<code>99:99.999</code>) are left untouched and flagged instead of being mangled.</p>
+  </div>
+
+  <footer>
+    MIT licensed · <a href="https://github.com/shreyanshjaiswal1/transcript-timestamp-normalizer">source on GitHub</a>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { processText } from "./normalize.js";
+
+const $ = (id) => document.getElementById(id);
+const input = $("input"), output = $("output"), stats = $("stats");
+const optAll = $("optAll"), optTidy = $("optTidy");
+const copyBtn = $("copy"), downloadBtn = $("download");
+const drop = $("drop"), filePicker = $("file");
+const warnBox = $("warnBox"), diffBox = $("diffBox"), diffEl = $("diff");
+const MAX_DIFF_ROWS = 300;
+let filename = "transcript.txt";
+
+const SAMPLE = `# File: sample_transcript.txt
+# Start: 00:00:00.000
+# End: 00:01:05.400
+# Duration: 01:05.400
+
+[00:00:00.000 - 00:02.500] Speaker A: Hi, can you hear me?
+[00:02.500 - 00:05.000] Speaker B: [overlap] Yes, loud and clear. [/overlap]
+[00:09.250 - 00:12.000]: [long gap]
+[00:12.000 - 00:18.400 ]Speaker B: So what did you want to go over today?
+[00:18.400 – 00:24.000] Speaker A: The schedule. Can we meet at 5:30 tomorrow?
+[00:24.000-00:29.900]Speaker B: Tomorrow works [FILLER] uh [/FILLER] fine for me.
+[00:00:33.150 - 00:01:05,4] Speaker A: Perfect, I will send the invite.`;
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+function toast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 1600);
+}
+
+function render() {
+  const text = input.value;
+  if (!text) {
+    output.value = "";
+    stats.innerHTML = "<span>Paste or drop a transcript to begin.</span>";
+    warnBox.innerHTML = "";
+    diffBox.hidden = true;
+    copyBtn.disabled = downloadBtn.disabled = true;
+    return;
+  }
+
+  const result = processText(text, { all: optAll.checked, tidy: optTidy.checked });
+  output.value = result.text;
+  copyBtn.disabled = downloadBtn.disabled = false;
+
+  const parts = [
+    `<span><b>${result.count}</b> timestamp${result.count === 1 ? "" : "s"} rewritten</span>`,
+    `<span><b>${result.changedLines.length}</b> line${result.changedLines.length === 1 ? "" : "s"} changed</span>`,
+    `<span><b>${text.split(/\r\n|\n|\r/).length}</b> lines total</span>`,
+  ];
+  if (result.warnings.length) {
+    parts.push(`<span class="stat-warn"><b>${result.warnings.length}</b> unparseable — left as-is</span>`);
+  }
+  if (result.hasBom) parts.push("<span>UTF-8 BOM preserved</span>");
+  stats.innerHTML = parts.join("");
+
+  warnBox.innerHTML = result.warnings.length
+    ? `<details open><summary>Could not parse (left untouched)</summary><ul class="warnings">${
+        result.warnings.map((w) => `<li>line ${w.lineno}: ${escapeHtml(w.snippet)}</li>`).join("")
+      }</ul></details>`
+    : "";
+
+  if (result.changedLines.length) {
+    const shown = result.changedLines.slice(0, MAX_DIFF_ROWS);
+    const rows = shown.map((c) => `
+      <tr class="before"><td class="ln">${c.lineno}</td><td class="txt">- ${escapeHtml(c.before)}</td></tr>
+      <tr class="after"><td class="ln"></td><td class="txt">+ ${escapeHtml(c.after)}</td></tr>`).join("");
+    const more = result.changedLines.length > shown.length
+      ? `<p>… and ${result.changedLines.length - shown.length} more changed line(s) not shown.</p>` : "";
+    diffEl.innerHTML = `<table>${rows}</table>${more}`;
+    diffBox.hidden = false;
+    diffBox.querySelector("summary").textContent = `Show changed lines (${result.changedLines.length})`;
+  } else {
+    diffBox.hidden = true;
+  }
+}
+
+function loadFile(file) {
+  if (!file) return;
+  filename = file.name;
+  const reader = new FileReader();
+  reader.onload = () => { input.value = reader.result; render(); toast(`Loaded ${file.name}`); };
+  reader.readAsText(file, "utf-8");
+}
+
+input.addEventListener("input", render);
+optAll.addEventListener("change", render);
+optTidy.addEventListener("change", render);
+
+drop.addEventListener("click", () => filePicker.click());
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); filePicker.click(); } });
+filePicker.addEventListener("change", (e) => loadFile(e.target.files[0]));
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove("over")));
+drop.addEventListener("drop", (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
+document.addEventListener("dragover", (e) => e.preventDefault());
+document.addEventListener("drop", (e) => e.preventDefault());
+
+$("sample").addEventListener("click", () => { filename = "sample_transcript.txt"; input.value = SAMPLE; render(); });
+$("clear").addEventListener("click", () => { input.value = ""; filename = "transcript.txt"; render(); input.focus(); });
+
+copyBtn.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(output.value); toast("Output copied"); }
+  catch { output.select(); document.execCommand("copy"); toast("Output copied"); }
+});
+
+downloadBtn.addEventListener("click", () => {
+  const base = filename.replace(/\.[^.]+$/, "");
+  const ext = (filename.match(/\.[^.]+$/) || [".txt"])[0];
+  const blob = new Blob([output.value], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${base}_mmss${ext}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+render();
+</script>
+</body>
+</html>

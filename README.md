@@ -3,6 +3,7 @@
 [![tests](https://github.com/shreyanshjaiswal1/transcript-timestamp-normalizer/actions/workflows/tests.yml/badge.svg)](https://github.com/shreyanshjaiswal1/transcript-timestamp-normalizer/actions/workflows/tests.yml)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Web version](https://img.shields.io/badge/web%20version-live-brightgreen.svg)](https://shreyanshjaiswal1.github.io/transcript-timestamp-normalizer/)
 
 Rewrite mixed transcript timestamps into a single consistent **`MM:SS.mmm`** format.
 
@@ -16,6 +17,19 @@ without touching the transcript text itself.
 [01:36.400 - 01:39.700 ]So how much is the budget?    ->  [01:36.400 - 01:39.700] So how much is the budget?
 # Start: 00:00:00.000                                 ->  # Start: 00:00.000
 ```
+
+## Use it in your browser — no install
+
+**→ [shreyanshjaiswal1.github.io/transcript-timestamp-normalizer](https://shreyanshjaiswal1.github.io/transcript-timestamp-normalizer/)**
+
+Drop a transcript in, get the normalized version out, copy or download it. The page is static and
+does all the work locally in JavaScript — **your transcript is never uploaded anywhere**, which
+matters because transcripts usually contain names, numbers and other personal data. It works
+offline once loaded, and there is a
+[browser test suite](https://shreyanshjaiswal1.github.io/transcript-timestamp-normalizer/tests.html)
+you can run yourself to see exactly how the rules behave.
+
+Use the CLI below instead when you want to batch a folder, script it in a pipeline, or run it in CI.
 
 ## Requirements
 
@@ -94,13 +108,28 @@ that are not valid UTF-8 fall back to cp1252 then latin-1 rather than failing.
 python3 normalize_timestamps.py samples/sample_transcript.txt --check
 ```
 
+## Repository layout
+
+| Path | What it is |
+| --- | --- |
+| `normalize_timestamps.py` | The CLI. Single file, standard library only. |
+| `docs/` | The web version served by GitHub Pages (`index.html`, `normalize.js`). |
+| `docs/cases.json` | Shared test fixture — run by **both** implementations. |
+| `tests/` | Python `unittest` suite plus a Node runner for the JS port. |
+| `samples/` | A synthetic transcript containing every messy case. |
+
 ## Tests
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v   # Python implementation
+node tests/run_js_tests.mjs                # web implementation
 ```
 
-Standard library `unittest` — no pytest needed.
+Standard library `unittest` — no pytest, no npm packages. Both commands run the same
+`docs/cases.json` fixture, so a rule changed on one side without the other fails the build; CI runs
+Python 3.9/3.11/3.13 and Node 20 on every push. In a browser you can open
+[`docs/tests.html`](https://shreyanshjaiswal1.github.io/transcript-timestamp-normalizer/tests.html)
+to run the same fixture live.
 
 ## License
 

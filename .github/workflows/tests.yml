@@ -7,7 +7,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
+  python:
+    name: python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -22,3 +23,14 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Check the sample transcript converts cleanly
         run: python normalize_timestamps.py samples/sample_transcript.txt --check
+
+  javascript:
+    name: javascript (web version)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run the shared fixture against docs/normalize.js
+        run: node tests/run_js_tests.mjs

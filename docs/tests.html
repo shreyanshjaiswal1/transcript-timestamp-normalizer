@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tests — Transcript Timestamp Normalizer</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9; --panel: #fff; --panel-2: #f0f2f5; --text: #1a1d21; --muted: #5c6470;
+    --border: #d9dee5; --accent: #2f6feb; --ok: #1a7f4b; --fail: #b3261e;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14161a; --panel: #1c1f24; --panel-2: #23272e; --text: #e7eaee; --muted: #9aa4b1;
+            --border: #333941; --accent: #5b8cf5; --ok: #4ec98a; --fail: #f08279; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 2rem 1.25rem 4rem; background: var(--bg); color: var(--text);
+         font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; margin: 0 0 .3rem; }
+  p.sub { color: var(--muted); margin: 0 0 1rem; }
+  a { color: var(--accent); }
+  #summary { font-size: 1.05rem; font-weight: 600; padding: .7rem 1rem; border-radius: 10px;
+             background: var(--panel); border: 1px solid var(--border); margin-bottom: 1rem; }
+  #summary.pass { color: var(--ok); } #summary.fail { color: var(--fail); }
+  table { width: 100%; border-collapse: collapse; background: var(--panel);
+          border: 1px solid var(--border); border-radius: 10px; overflow: hidden; font-size: 13px; }
+  th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--panel-2); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  td.name, td.val { font-family: var(--mono); word-break: break-all; }
+  td.status { font-weight: 700; white-space: nowrap; }
+  tr.pass td.status { color: var(--ok); } tr.fail td.status { color: var(--fail); }
+  tr.fail { background: color-mix(in srgb, var(--fail) 10%, transparent); }
+  .group { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>JS test suite</h1>
+  <p class="sub">Runs <a href="cases.json">cases.json</a> — the same fixture the Python suite runs — against
+    <a href="normalize.js">normalize.js</a>. <a href="index.html">← back to the tool</a></p>
+  <div id="summary">Running…</div>
+  <table>
+    <thead><tr><th>Status</th><th>Case</th><th>Expected</th><th>Got</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+<script type="module">
+import { loadAndRun } from "./tests.js";
+
+const show = (v) => (v === null ? "null" : JSON.stringify(v));
+
+try {
+  const results = await loadAndRun();
+  const failed = results.filter((r) => !r.pass);
+  const summary = document.getElementById("summary");
+  summary.textContent = failed.length
+    ? `✗ ${failed.length} of ${results.length} case(s) failed`
+    : `✓ all ${results.length} cases passed`;
+  summary.className = failed.length ? "fail" : "pass";
+
+  document.getElementById("rows").innerHTML = results
+    .map((r) => `<tr class="${r.pass ? "pass" : "fail"}">
+        <td class="status">${r.pass ? "✓" : "✗"}</td>
+        <td class="name">${r.name.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))}
+          <div class="group">${r.group}</div></td>
+        <td class="val">${show(r.expected).replace(/</g, "&lt;")}</td>
+        <td class="val">${show(r.got).replace(/</g, "&lt;")}</td>
+      </tr>`)
+    .join("");
+} catch (err) {
+  const summary = document.getElementById("summary");
+  summary.textContent = `✗ ${err.message}`;
+  summary.className = "fail";
+}
+</script>
+</body>
+</html>

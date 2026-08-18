@@ -1,0 +1,41 @@
+{
+  "_comment": "Shared fixture for both implementations: tests/test_normalize_timestamps.py (Python) and docs/tests.html (JS). Keep it in docs/ so the browser test page can fetch it from GitHub Pages.",
+  "token_cases": [
+    {"token": "01:23:45.678", "expected": "83:45.678", "note": "3 parts = H:MM:SS, minutes never wrap"},
+    {"token": "05:27.700", "expected": "05:27.700", "note": "already normal"},
+    {"token": "00:01,5", "expected": "00:01.500", "note": "comma decimal, padded"},
+    {"token": "1:24:00,5", "expected": "84:00.500"},
+    {"token": "00:00.84", "expected": "00:00.840"},
+    {"token": "00:01.0004", "expected": "00:01.000", "note": "rounded to 3 digits"},
+    {"token": "00:01.9996", "expected": "00:02.000"},
+    {"token": "7.5", "expected": null, "note": "bare seconds need opt-in"},
+    {"token": "7.5", "allow_bare_seconds": true, "expected": "00:07.500"},
+    {"token": "12", "allow_bare_seconds": true, "expected": "00:12.000"},
+    {"token": "99:99.999", "expected": null, "note": "seconds >= 60"},
+    {"token": "01:75:00", "expected": null, "note": "minutes >= 60 in H:MM:SS"},
+    {"token": "1:2:3:4", "expected": null, "note": "too many parts"},
+    {"token": "00::01", "expected": null},
+    {"token": "abc", "expected": null}
+  ],
+  "line_cases": [
+    {"line": "[00:00:00.000 - 00:01.000] Speaker A: Hello?", "expected": "[00:00.000 - 00:01.000] Speaker A: Hello?"},
+    {"line": "# Start: 00:00:00.000", "expected": "# Start: 00:00.000"},
+    {"line": "# End: 00:05:27.700", "expected": "# End: 05:27.700"},
+    {"line": "# Duration: 05:27.700", "expected": "# Duration: 05:27.700"},
+    {"line": "[01:36.400 - 01:39.700 ]So how much?", "expected": "[01:36.400 - 01:39.700] So how much?"},
+    {"line": "[02:03.350 - 02:05.150 ]: [background noise]", "expected": "[02:03.350 - 02:05.150]: [background noise]"},
+    {"line": "[01:36.400 - 01:39.700 ]So how much?", "opts": {"tidy": false}, "expected": "[01:36.400 - 01:39.700]So how much?"},
+    {"line": "[00:02.000 – 00:03.200] B: hi", "expected": "[00:02.000 - 00:03.200] B: hi", "note": "en dash range"},
+    {"line": "[00:00:00.000-00:01.000]A: hi", "expected": "[00:00.000 - 00:01.000] A: hi"},
+    {"line": "[00:01:02.500] A: hi", "expected": "[01:02.500] A: hi", "note": "single stamp, 62.5s"},
+    {"line": "[01:01:02.500] A: hi", "expected": "[61:02.500] A: hi"},
+    {"line": "[7.5 - 12] B: hi", "expected": "[00:07.500 - 00:12.000] B: hi"},
+    {"line": "[overlap] not a timestamp line", "expected": "[overlap] not a timestamp line"},
+    {"line": "Call me at 5:30 tomorrow about ID:2 and MONEY:5.", "expected": "Call me at 5:30 tomorrow about ID:2 and MONEY:5."},
+    {"line": "[FILLER] uh [/FILLER] plain text", "expected": "[FILLER] uh [/FILLER] plain text"},
+    {"line": "", "expected": ""},
+    {"line": "[99:99.999 - 00:01.000] A: bad", "expected": "[99:99.999 - 00:01.000] A: bad", "suspicious": true},
+    {"line": "Mentioned at 01:02:03.400 mid-sentence.", "opts": {"all": true}, "expected": "Mentioned at 62:03.400 mid-sentence."},
+    {"line": "[00:12.000 - 00:18.400] Speaker B: fine", "expected": "[00:12.000 - 00:18.400] Speaker B: fine", "note": "idempotent"}
+  ]
+}
